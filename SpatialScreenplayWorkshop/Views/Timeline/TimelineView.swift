@@ -39,6 +39,12 @@ struct TimelineView: View {
                         .padding()
                 }
             }
+
+            // Floating toolbar for selected scene
+            FloatingToolbarContainer(
+                selectedScene: $viewModel.selectedScene,
+                viewModel: viewModel
+            )
         }
         .onAppear {
             viewModel.setup(appState: appState)
