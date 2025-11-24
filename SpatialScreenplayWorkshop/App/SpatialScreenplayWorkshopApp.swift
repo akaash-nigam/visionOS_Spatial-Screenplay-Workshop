@@ -288,16 +288,67 @@ struct TimelinePlaceholderView: View {
         VStack(spacing: 20) {
             Text("Timeline View")
                 .font(.largeTitle)
+                .padding(.top, 40)
 
             if let project = appState.currentProject {
-                Text(project.title)
-                    .font(.title2)
+                VStack(spacing: 12) {
+                    Text(project.title)
+                        .font(.title2)
+                        .fontWeight(.bold)
 
-                Text("\(project.scenes?.count ?? 0) scenes")
-                    .foregroundStyle(.secondary)
+                    Text("\(project.scenes?.count ?? 0) scenes • \(String(format: "%.1f", project.currentPageCount)) pages")
+                        .foregroundStyle(.secondary)
+                }
 
-                Button("Open Editor") {
-                    appState.navigateTo(.scriptEditor)
+                Divider()
+                    .padding(.vertical)
+
+                // Scene list
+                if let scenes = project.scenes {
+                    ScrollView {
+                        VStack(spacing: 12) {
+                            ForEach(scenes) { scene in
+                                Button {
+                                    appState.selectScene(scene)
+                                    appState.navigateTo(.scriptEditor)
+                                } label: {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 4) {
+                                            Text("Scene \(scene.sceneNumber)")
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+
+                                            Text(scene.slugLine.formatted)
+                                                .font(.headline)
+
+                                            Text("\(String(format: "%.2f", scene.pageLength)) pages")
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
+
+                                        Spacer()
+
+                                        Image(systemName: "chevron.right")
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .padding()
+                                    .background(Color(.systemBackground))
+                                    .cornerRadius(8)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding()
+                    }
+                }
+
+                Button {
+                    Task {
+                        try? await appState.addScene()
+                        appState.navigateTo(.scriptEditor)
+                    }
+                } label: {
+                    Label("Add New Scene", systemImage: "plus.circle")
                 }
                 .buttonStyle(.borderedProminent)
             }
@@ -305,6 +356,7 @@ struct TimelinePlaceholderView: View {
             Button("Back to Projects") {
                 appState.goBack()
             }
+            .padding(.top)
         }
         .padding()
         .navigationTitle("Timeline")
@@ -315,24 +367,20 @@ struct EditorPlaceholderView: View {
     @Environment(AppState.self) private var appState
 
     var body: some View {
-        VStack(spacing: 20) {
-            Text("Script Editor")
-                .font(.largeTitle)
+        if let scene = appState.currentScene {
+            ScriptEditorView(scene: scene)
+        } else {
+            VStack(spacing: 20) {
+                Text("No Scene Selected")
+                    .font(.largeTitle)
 
-            if let scene = appState.currentScene {
-                Text("Scene \(scene.sceneNumber)")
-                    .font(.title2)
-
-                Text(scene.slugLine.formatted)
-                    .font(.headline)
+                Button("Back to Timeline") {
+                    appState.goBack()
+                }
             }
-
-            Button("Back to Timeline") {
-                appState.goBack()
-            }
+            .padding()
+            .navigationTitle("Editor")
         }
-        .padding()
-        .navigationTitle("Editor")
     }
 }
 
