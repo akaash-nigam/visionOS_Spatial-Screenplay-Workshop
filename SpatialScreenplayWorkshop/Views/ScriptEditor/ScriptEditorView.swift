@@ -12,35 +12,70 @@ struct ScriptEditorView: View {
     @Environment(\.modelContext) private var modelContext
 
     @State private var viewModel: ScriptEditorViewModel
+    @State private var showingMetadataPanel = false
+    @State private var showAutoComplete = false
+    @State private var autoCompleteSearchText = ""
 
     init(scene: Scene) {
         _viewModel = State(initialValue: ScriptEditorViewModel(scene: scene))
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            // Toolbar
-            EditorToolbar(viewModel: viewModel)
+        ZStack(alignment: .top) {
+            VStack(spacing: 0) {
+                // Toolbar
+                EditorToolbar(
+                    viewModel: viewModel,
+                    onUndo: { viewModel.undo() },
+                    onRedo: { viewModel.redo() },
+                    onShowMetadata: { showingMetadataPanel = true }
+                )
 
-            Divider()
+                Divider()
 
-            // Editor
-            ScrollView {
-                TextEditor(text: $viewModel.scriptText)
-                    .font(.custom("Courier", size: 14))
-                    .lineSpacing(12)
-                    .padding()
-                    .frame(minHeight: 600)
-                    .onChange(of: viewModel.scriptText) { oldValue, newValue in
-                        viewModel.handleTextChange()
-                        appState.markChanged()
-                    }
+                // Editor
+                ScrollView {
+                    TextEditor(text: $viewModel.scriptText)
+                        .font(.custom("Courier", size: 14))
+                        .lineSpacing(12)
+                        .padding()
+                        .frame(minHeight: 600)
+                        .onChange(of: viewModel.scriptText) { oldValue, newValue in
+                            viewModel.handleTextChange(oldValue: oldValue, newValue: newValue)
+                            appState.markChanged()
+
+                            // Check for character auto-complete trigger
+                            checkAutoComplete(newValue)
+                        }
+                }
+
+                Divider()
+
+                // Status bar
+                StatusBar(viewModel: viewModel)
             }
 
-            Divider()
+            // Character auto-complete overlay
+            if showAutoComplete {
+                VStack {
+                    Spacer()
+                        .frame(height: 100)  // Position below toolbar
 
-            // Status bar
-            StatusBar(viewModel: viewModel)
+                    CharacterAutoComplete(
+                        characters: viewModel.availableCharacters,
+                        searchText: autoCompleteSearchText,
+                        onSelect: { characterName in
+                            viewModel.insertCharacterName(characterName)
+                            showAutoComplete = false
+                            autoCompleteSearchText = ""
+                        }
+                    )
+                    .frame(maxWidth: 400)
+                    .padding()
+
+                    Spacer()
+                }
+            }
         }
         .navigationTitle(viewModel.scene.formattedSlugLine)
         .navigationBarTitleDisplayMode(.inline)
@@ -53,8 +88,12 @@ struct ScriptEditorView: View {
                 }
             }
         }
+        .sheet(isPresented: $showingMetadataPanel) {
+            SceneMetadataPanel(scene: $viewModel.scene)
+        }
         .onAppear {
             viewModel.loadSceneContent()
+            viewModel.loadAvailableCharacters(from: appState.currentProject)
         }
         .onDisappear {
             Task {
@@ -67,20 +106,67 @@ struct ScriptEditorView: View {
         viewModel.updateSceneFromText()
         try? await appState.saveCurrentProject()
     }
+
+    private func checkAutoComplete(_ text: String) {
+        // Get current line
+        let lines = text.components(separatedBy: .newlines)
+        guard let currentLine = lines.last, !currentLine.isEmpty else {
+            showAutoComplete = false
+            return
+        }
+
+        let trimmed = currentLine.trimmingCharacters(in: .whitespaces)
+
+        // Check if line looks like a character name (all caps, no special chars)
+        let isAllCaps = trimmed == trimmed.uppercased()
+        let hasNoSpecialChars = !trimmed.contains("(") && !trimmed.contains(".")
+
+        if isAllCaps && hasNoSpecialChars && trimmed.count >= 2 {
+            autoCompleteSearchText = trimmed
+            showAutoComplete = true
+        } else {
+            showAutoComplete = false
+        }
+    }
 }
 
 // MARK: - Editor Toolbar
 
 struct EditorToolbar: View {
     @Bindable var viewModel: ScriptEditorViewModel
+    let onUndo: () -> Void
+    let onRedo: () -> Void
+    let onShowMetadata: () -> Void
 
     var body: some View {
         HStack(spacing: 20) {
+            // Undo/Redo buttons
+            HStack(spacing: 8) {
+                Button {
+                    onUndo()
+                } label: {
+                    Image(systemName: "arrow.uturn.backward")
+                }
+                .disabled(!viewModel.canUndo)
+                .keyboardShortcut("z", modifiers: .command)
+
+                Button {
+                    onRedo()
+                } label: {
+                    Image(systemName: "arrow.uturn.forward")
+                }
+                .disabled(!viewModel.canRedo)
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+            }
+
+            Divider()
+                .frame(height: 20)
+
             // Element type indicator
             Text(viewModel.currentElementType)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .frame(width: 120, alignment: .leading)
+                .frame(width: 100, alignment: .leading)
 
             Spacer()
 
@@ -115,6 +201,17 @@ struct EditorToolbar: View {
                     .font(.caption)
             }
             .foregroundStyle(.secondary)
+
+            Divider()
+                .frame(height: 20)
+
+            // Metadata button
+            Button {
+                onShowMetadata()
+            } label: {
+                Image(systemName: "info.circle")
+            }
+            .keyboardShortcut("i", modifiers: .command)
         }
         .padding()
         .background(Color(.systemBackground).opacity(0.9))
@@ -171,6 +268,21 @@ final class ScriptEditorViewModel {
     var formattedPageCount: String = "0.0"
     var currentLine: Int = 1
     var totalLines: Int = 1
+
+    // Undo/Redo
+    private let undoManager = EditorUndoManager()
+    private let undoThrottler = UndoThrottler()
+
+    var canUndo: Bool {
+        undoManager.canUndo
+    }
+
+    var canRedo: Bool {
+        undoManager.canRedo
+    }
+
+    // Character auto-complete
+    var availableCharacters: [Character] = []
 
     init(scene: Scene) {
         self.scene = scene
@@ -325,7 +437,18 @@ final class ScriptEditorViewModel {
 
     // MARK: - Text Changes
 
-    func handleTextChange() {
+    func handleTextChange(oldValue: String, newValue: String) {
+        // Save undo state if text actually changed
+        if oldValue != newValue {
+            Task {
+                let shouldSave = await undoThrottler.shouldSave()
+                if shouldSave {
+                    let state = EditorState(text: oldValue)
+                    undoManager.saveState(state)
+                }
+            }
+        }
+
         updateStatistics()
         detectCurrentElementType()
     }
@@ -334,6 +457,61 @@ final class ScriptEditorViewModel {
         // Get current line
         // For simplicity, just show "Action" for now
         currentElementType = "Action"
+    }
+
+    // MARK: - Undo/Redo
+
+    func undo() {
+        let currentState = EditorState(text: scriptText)
+        if let previousState = undoManager.undo(currentState: currentState) {
+            scriptText = previousState.text
+            updateStatistics()
+        }
+    }
+
+    func redo() {
+        let currentState = EditorState(text: scriptText)
+        if let nextState = undoManager.redo(currentState: currentState) {
+            scriptText = nextState.text
+            updateStatistics()
+        }
+    }
+
+    // MARK: - Character Management
+
+    func loadAvailableCharacters(from project: Project?) {
+        guard let project = project else { return }
+
+        // Extract unique character names from all scenes
+        var characterNames = Set<String>()
+
+        if let scenes = project.scenes {
+            for scene in scenes {
+                for element in scene.content.elements {
+                    if case .dialogue(let dialogue) = element {
+                        characterNames.insert(dialogue.characterName)
+                    }
+                }
+            }
+        }
+
+        // Convert to Character objects for auto-complete
+        availableCharacters = characterNames.sorted().map { name in
+            Character(
+                name: name,
+                voice: VoiceSettings(),
+                appearance: AppearanceSettings()
+            )
+        }
+    }
+
+    func insertCharacterName(_ name: String) {
+        // Replace the current line with the character name
+        var lines = scriptText.components(separatedBy: .newlines)
+        if !lines.isEmpty {
+            lines[lines.count - 1] = name
+            scriptText = lines.joined(separator: "\n")
+        }
     }
 
     private func updateStatistics() {
