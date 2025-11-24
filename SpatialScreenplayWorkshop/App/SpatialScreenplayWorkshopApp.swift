@@ -67,7 +67,7 @@ struct ContentView: View {
                 case .projectList:
                     ProjectListView()
                 case .timeline:
-                    TimelinePlaceholderView()
+                    TimelineView()
                 case .scriptEditor:
                     EditorPlaceholderView()
                 }
