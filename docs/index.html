@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="hero-ref" content="1">
+    <title>Spatial Screenplay Workshop - Write Scripts in Spatial Reality | Apple Vision Pro</title>
+    <meta name="description" content="Create screenplays in immersive 3D. Visualize scenes, block actors, and storyboard in spatial environments.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Spatial Screenplay Workshop - Write Scripts in Spatial Reality">
+    <meta property="og:description" content="Create screenplays in immersive 3D. Visualize scenes, block actors, and storyboard in spatial environments.">
+    <meta property="og:image" content="hero-spatial.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --script-cream: #f5f0e1;
+            --director-red: #dc2626;
+            --spotlight-gold: #d4a84b;
+            --award-gold: #fbbf24;
+            --film-noir: #1a1a1f;
+            --theater-black: #0f0f12;
+            --curtain-maroon: #7f1d1d;
+            --reel-silver: #9ca3af;
+            --clapboard-stripe: #1e1e24;
+            --accent-glow: rgba(212, 168, 75, 0.3);
+            --accent-border: rgba(212, 168, 75, 0.25);
+        }
+        body {
+            font-family: 'Playfair Display', Georgia, serif;
+            background: var(--theater-black);
+            color: var(--script-cream);
+            overflow-x: hidden;
+            line-height: 1.7;
+        }
+
+        /* Floating Script Pages */
+        .floating-scripts {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .script-page {
+            position: absolute;
+            width: 50px;
+            height: 65px;
+            background: var(--script-cream);
+            border-radius: 2px;
+            opacity: 0.08;
+            box-shadow: 2px 2px 8px rgba(0,0,0,0.3);
+            transform-origin: center center;
+        }
+        .script-page::before {
+            content: '';
+            position: absolute;
+            top: 8px;
+            left: 6px;
+            right: 6px;
+            height: 2px;
+            background: rgba(26, 26, 31, 0.4);
+            box-shadow: 0 6px 0 rgba(26, 26, 31, 0.4), 0 12px 0 rgba(26, 26, 31, 0.4), 0 18px 0 rgba(26, 26, 31, 0.4), 0 24px 0 rgba(26, 26, 31, 0.4);
+        }
+        .script-page:nth-child(1) { top: 12%; left: 6%; animation: floatScript 16s ease-in-out infinite; transform: rotate(-8deg); }
+        .script-page:nth-child(2) { top: 28%; left: 88%; animation: floatScript 20s ease-in-out infinite reverse; transform: rotate(12deg); }
+        .script-page:nth-child(3) { top: 55%; left: 5%; animation: floatScript 18s ease-in-out infinite 2s; transform: rotate(5deg); }
+        .script-page:nth-child(4) { top: 75%; left: 85%; animation: floatScript 22s ease-in-out infinite 1s; transform: rotate(-10deg); }
+        .script-page:nth-child(5) { top: 40%; left: 92%; animation: floatScript 19s ease-in-out infinite 3s; transform: rotate(8deg); }
+
+        @keyframes floatScript {
+            0%, 100% { transform: translateY(0) rotate(-8deg); }
+            25% { transform: translateY(-12px) rotate(-5deg); }
+            50% { transform: translateY(-6px) rotate(-10deg); }
+            75% { transform: translateY(-15px) rotate(-7deg); }
+        }
+
+        /* Film Reel Animation */
+        .film-reel {
+            position: fixed;
+            bottom: 10%;
+            left: 5%;
+            width: 80px;
+            height: 80px;
+            opacity: 0.06;
+            z-index: 0;
+            animation: spinReel 20s linear infinite;
+        }
+        .reel-outer {
+            width: 100%;
+            height: 100%;
+            border: 4px solid var(--reel-silver);
+            border-radius: 50%;
+            position: relative;
+        }
+        .reel-outer::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px;
+            height: 24px;
+            background: var(--reel-silver);
+            border-radius: 50%;
+        }
+        .reel-hole {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: var(--theater-black);
+            border-radius: 50%;
+        }
+        .reel-hole:nth-child(1) { top: 8px; left: 50%; transform: translateX(-50%); }
+        .reel-hole:nth-child(2) { bottom: 8px; left: 50%; transform: translateX(-50%); }
+        .reel-hole:nth-child(3) { left: 8px; top: 50%; transform: translateY(-50%); }
+        .reel-hole:nth-child(4) { right: 8px; top: 50%; transform: translateY(-50%); }
+
+        @keyframes spinReel {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Spotlight Effect */
+        .spotlight {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            opacity: 0.04;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .spotlight-1 {
+            top: -200px;
+            right: 10%;
+            background: radial-gradient(circle, var(--spotlight-gold) 0%, transparent 70%);
+            animation: spotlightMove 15s ease-in-out infinite;
+        }
+        .spotlight-2 {
+            bottom: -200px;
+            left: 20%;
+            background: radial-gradient(circle, var(--award-gold) 0%, transparent 70%);
+            animation: spotlightMove 20s ease-in-out infinite reverse;
+        }
+
+        @keyframes spotlightMove {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(50px, 30px); }
+        }
+
+        /* Curtain gradient */
+        .depth-layer {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 0;
+            background:
+                linear-gradient(180deg, rgba(127, 29, 29, 0.08) 0%, transparent 30%),
+                radial-gradient(ellipse at 30% 30%, rgba(212, 168, 75, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 70% 70%, rgba(220, 38, 38, 0.05) 0%, transparent 40%);
+        }
+
+        .vision-strip {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(15, 15, 18, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--accent-border);
+            padding: 10px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .vision-strip .badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            color: rgba(245, 240, 225, 0.7);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: -apple-system, sans-serif;
+        }
+        .vision-strip .badge.highlight {
+            background: linear-gradient(135deg, var(--curtain-maroon), var(--film-noir));
+            padding: 6px 14px;
+            border-radius: 6px;
+            color: var(--script-cream);
+            border: 1px solid var(--accent-border);
+            box-shadow: 0 2px 12px var(--accent-glow);
+        }
+        .vision-strip .badge.highlight::before {
+            content: '';
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f5f0e1'%3E%3Cpath d='M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z'/%3E%3C/svg%3E") no-repeat center;
+            margin-right: 4px;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 0 20px; position: relative; z-index: 1; }
+
+        nav {
+            position: fixed;
+            top: 44px;
+            left: 0;
+            right: 0;
+            z-index: 999;
+            background: rgba(15, 15, 18, 0.88);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(212, 168, 75, 0.1);
+            padding: 15px 20px;
+        }
+        nav .nav-content { max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+        .logo {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--script-cream);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-icon {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--spotlight-gold) 0%, var(--award-gold) 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 4px 16px var(--accent-glow);
+        }
+        nav ul { display: flex; list-style: none; gap: 32px; }
+        nav a {
+            color: rgba(245, 240, 225, 0.7);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+            font-family: -apple-system, sans-serif;
+        }
+        nav a:hover { color: var(--spotlight-gold); }
+
+        .hero { padding: 180px 20px 100px; }
+        .hero-image {
+            margin-top: 50px;
+            width: 100%;
+            max-width: 900px;
+            border-radius: 20px;
+            box-shadow: 0 30px 80px var(--accent-glow);
+            border: 1px solid var(--accent-border);
+        }
+        .hero-grid { display: grid; grid-template-columns: 1fr 1.1fr; gap: 80px; align-items: center; max-width: 1400px; margin: 0 auto; }
+        .hero-content { text-align: left; }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, rgba(212, 168, 75, 0.15), rgba(212, 168, 75, 0.05));
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--accent-border);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 28px;
+            color: var(--spotlight-gold);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-family: -apple-system, sans-serif;
+        }
+        .hero-badge::before {
+            content: '';
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23d4a84b'%3E%3Cpath d='M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z'/%3E%3C/svg%3E") no-repeat center;
+            margin-right: 4px;
+        }
+        h1 {
+            font-size: 52px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--script-cream);
+            line-height: 1.15;
+            letter-spacing: -0.5px;
+        }
+        h1 .highlight {
+            background: linear-gradient(135deg, var(--spotlight-gold) 0%, var(--award-gold) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .tagline {
+            font-family: 'Courier Prime', Courier, monospace;
+            font-size: 20px;
+            color: var(--reel-silver);
+            margin-bottom: 20px;
+            font-weight: 400;
+            letter-spacing: 1px;
+        }
+        .description {
+            font-size: 18px;
+            color: rgba(245, 240, 225, 0.75);
+            margin-bottom: 36px;
+            line-height: 1.8;
+            font-family: -apple-system, sans-serif;
+        }
+        .cta-group { display: flex; gap: 16px; flex-wrap: wrap; }
+        .cta-button {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(135deg, var(--spotlight-gold) 0%, var(--award-gold) 100%);
+            color: var(--film-noir);
+            padding: 16px 32px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 700;
+            transition: all 0.3s;
+            box-shadow: 0 8px 32px var(--accent-glow);
+            letter-spacing: 0.3px;
+            font-family: -apple-system, sans-serif;
+        }
+        .cta-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 40px rgba(212, 168, 75, 0.4);
+        }
+        .cta-secondary {
+            background: transparent;
+            border: 2px solid var(--accent-border);
+            color: var(--spotlight-gold);
+            box-shadow: none;
+        }
+        .cta-secondary:hover {
+            background: rgba(212, 168, 75, 0.1);
+            border-color: var(--spotlight-gold);
+            box-shadow: none;
+        }
+
+        /* Hero Visual - Screenplay Workshop */
+        .hero-visual {
+            position: relative;
+            height: 480px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .screenplay-scene {
+            position: relative;
+            width: 400px;
+            height: 400px;
+        }
+        /* Main Script Page */
+        .main-script {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 180px;
+            height: 240px;
+            background: var(--script-cream);
+            border-radius: 4px;
+            box-shadow:
+                0 20px 60px rgba(0,0,0,0.5),
+                4px 4px 0 rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            padding: 20px 16px;
+            animation: scriptGlow 3s ease-in-out infinite;
+        }
+        .main-script::before {
+            content: 'FADE IN:';
+            font-family: 'Courier Prime', monospace;
+            font-size: 10px;
+            color: var(--film-noir);
+            margin-bottom: 12px;
+        }
+        .script-line {
+            height: 3px;
+            background: rgba(26, 26, 31, 0.25);
+            margin-bottom: 8px;
+            border-radius: 1px;
+        }
+        .script-line:nth-child(2) { width: 100%; }
+        .script-line:nth-child(3) { width: 45%; margin-left: 27.5%; }
+        .script-line:nth-child(4) { width: 80%; }
+        .script-line:nth-child(5) { width: 100%; }
+        .script-line:nth-child(6) { width: 40%; margin-left: 30%; }
+        .script-line:nth-child(7) { width: 90%; }
+        .script-line:nth-child(8) { width: 70%; }
+
+        @keyframes scriptGlow {
+            0%, 100% { box-shadow: 0 20px 60px rgba(0,0,0,0.5), 4px 4px 0 rgba(0,0,0,0.1); }
+            50% { box-shadow: 0 25px 70px rgba(0,0,0,0.6), 4px 4px 0 rgba(0,0,0,0.1), 0 0 40px rgba(212, 168, 75, 0.15); }
+        }
+
+        /* Clapboard */
+        .clapboard {
+            position: absolute;
+            top: 5%;
+            right: 10%;
+            width: 100px;
+            height: 70px;
+            animation: clapFloat 6s ease-in-out infinite;
+        }
+        .clap-top {
+            width: 100%;
+            height: 20px;
+            background: repeating-linear-gradient(
+                -45deg,
+                var(--film-noir),
+                var(--film-noir) 8px,
+                var(--script-cream) 8px,
+                var(--script-cream) 16px
+            );
+            border-radius: 4px 4px 0 0;
+        }
+        .clap-body {
+            width: 100%;
+            height: 50px;
+            background: var(--film-noir);
+            border-radius: 0 0 4px 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .clap-body::after {
+            content: 'SCENE 1';
+            font-family: 'Courier Prime', monospace;
+            font-size: 10px;
+            color: var(--script-cream);
+        }
+
+        @keyframes clapFloat {
+            0%, 100% { transform: translateY(0) rotate(5deg); }
+            50% { transform: translateY(-10px) rotate(8deg); }
+        }
+
+        /* Character Markers */
+        .character-marker {
+            position: absolute;
+            width: 40px;
+            height: 55px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .marker-head {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--spotlight-gold);
+            margin-bottom: 4px;
+        }
+        .marker-body {
+            width: 20px;
+            height: 28px;
+            background: var(--reel-silver);
+            border-radius: 8px 8px 4px 4px;
+        }
+        .marker-label {
+            font-family: 'Courier Prime', monospace;
+            font-size: 8px;
+            color: var(--script-cream);
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+        .character-marker:nth-child(3) { bottom: 15%; left: 15%; animation: charFloat 5s ease-in-out infinite; }
+        .character-marker:nth-child(4) { bottom: 20%; right: 20%; animation: charFloat 6s ease-in-out infinite 1s; }
+        .character-marker:nth-child(5) { bottom: 10%; left: 45%; animation: charFloat 5.5s ease-in-out infinite 0.5s; }
+
+        @keyframes charFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        /* Camera Icon */
+        .camera-icon {
+            position: absolute;
+            top: 20%;
+            left: 8%;
+            font-size: 32px;
+            opacity: 0.7;
+            animation: cameraFloat 7s ease-in-out infinite;
+        }
+
+        @keyframes cameraFloat {
+            0%, 100% { transform: translateY(0) rotate(-5deg); }
+            50% { transform: translateY(-12px) rotate(0deg); }
+        }
+
+        /* Scene Cards */
+        .scene-card {
+            position: absolute;
+            width: 70px;
+            height: 45px;
+            background: var(--film-noir);
+            border: 1px solid var(--accent-border);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Courier Prime', monospace;
+            font-size: 10px;
+            color: var(--spotlight-gold);
+        }
+        .scene-card:nth-child(7) { top: 40%; left: 0%; animation: cardAppear 4s ease-in-out infinite; }
+        .scene-card:nth-child(8) { top: 60%; right: 0%; animation: cardAppear 4s ease-in-out infinite 2s; }
+
+        @keyframes cardAppear {
+            0%, 100% { opacity: 0.3; transform: scale(0.95); }
+            50% { opacity: 0.8; transform: scale(1); }
+        }
+
+        .section { padding: 100px 20px; }
+        .section-header { text-align: center; margin-bottom: 60px; }
+        .section-title {
+            font-size: 44px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--script-cream);
+        }
+        .section-subtitle {
+            font-size: 18px;
+            color: rgba(245, 240, 225, 0.65);
+            max-width: 600px;
+            margin: 0 auto;
+            font-family: -apple-system, sans-serif;
+        }
+
+        .pillars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .pillar-card {
+            background: linear-gradient(135deg, rgba(26, 26, 31, 0.9), rgba(15, 15, 18, 0.95));
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--accent-border);
+            border-radius: 16px;
+            padding: 36px 28px;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .pillar-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--spotlight-gold), var(--director-red));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .pillar-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(212, 168, 75, 0.4);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+        }
+        .pillar-card:hover::before {
+            opacity: 1;
+        }
+        .pillar-icon {
+            font-size: 44px;
+            margin-bottom: 20px;
+            display: block;
+        }
+        .pillar-card h3 {
+            font-size: 20px;
+            margin-bottom: 12px;
+            color: var(--spotlight-gold);
+            font-weight: 600;
+        }
+        .pillar-card p {
+            font-size: 15px;
+            color: rgba(245, 240, 225, 0.7);
+            line-height: 1.7;
+            font-family: -apple-system, sans-serif;
+        }
+
+        /* Format Types */
+        .format-types {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-top: 40px;
+        }
+        .format-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 20px;
+            background: rgba(26, 26, 31, 0.7);
+            border: 1px solid var(--accent-border);
+            border-radius: 30px;
+            font-size: 14px;
+            font-family: 'Courier Prime', monospace;
+            color: rgba(245, 240, 225, 0.8);
+            transition: all 0.3s;
+        }
+        .format-badge:hover {
+            background: rgba(212, 168, 75, 0.15);
+            border-color: var(--spotlight-gold);
+            color: var(--spotlight-gold);
+        }
+
+        .benefits-section {
+            background: linear-gradient(180deg, rgba(127, 29, 29, 0.08) 0%, transparent 100%);
+            border-top: 1px solid var(--accent-border);
+            border-bottom: 1px solid var(--accent-border);
+        }
+        .benefits-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+        .benefit-card {
+            text-align: center;
+            padding: 40px 24px;
+            background: rgba(26, 26, 31, 0.6);
+            border: 1px solid rgba(212, 168, 75, 0.15);
+            border-radius: 16px;
+            transition: all 0.3s;
+        }
+        .benefit-card:hover {
+            background: rgba(26, 26, 31, 0.9);
+            border-color: var(--accent-border);
+        }
+        .benefit-icon {
+            font-size: 36px;
+            margin-bottom: 16px;
+        }
+        .benefit-stat {
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--spotlight-gold);
+            margin-bottom: 8px;
+        }
+        .benefit-label {
+            font-size: 13px;
+            color: rgba(245, 240, 225, 0.6);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: -apple-system, sans-serif;
+        }
+
+        .testimonials-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+        .testimonial-card {
+            background: linear-gradient(135deg, rgba(26, 26, 31, 0.8), rgba(15, 15, 18, 0.9));
+            border: 1px solid var(--accent-border);
+            border-radius: 16px;
+            padding: 32px;
+            position: relative;
+        }
+        .testimonial-card::before {
+            content: '"';
+            position: absolute;
+            top: 20px;
+            left: 24px;
+            font-size: 60px;
+            color: var(--spotlight-gold);
+            opacity: 0.3;
+            line-height: 1;
+        }
+        .testimonial-quote {
+            font-size: 16px;
+            font-style: italic;
+            color: rgba(245, 240, 225, 0.85);
+            margin-bottom: 24px;
+            line-height: 1.8;
+            padding-top: 20px;
+            font-family: -apple-system, sans-serif;
+        }
+        .testimonial-author { display: flex; align-items: center; gap: 14px; }
+        .author-avatar {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--spotlight-gold), var(--award-gold));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: var(--film-noir);
+            font-size: 16px;
+            font-family: -apple-system, sans-serif;
+        }
+        .author-info h4 {
+            font-size: 15px;
+            margin-bottom: 4px;
+            color: var(--script-cream);
+            font-family: 'Playfair Display', serif;
+        }
+        .author-info span {
+            font-size: 13px;
+            color: var(--director-red);
+            font-family: -apple-system, sans-serif;
+        }
+
+        .cta-section {
+            text-align: center;
+            padding: 120px 20px;
+            background: linear-gradient(180deg, transparent 0%, rgba(127, 29, 29, 0.1) 50%, rgba(212, 168, 75, 0.08) 100%);
+            border-top: 1px solid var(--accent-border);
+            position: relative;
+        }
+        .cta-section h2 {
+            font-size: 48px;
+            margin-bottom: 16px;
+            color: var(--script-cream);
+        }
+        .cta-section p {
+            font-size: 18px;
+            color: rgba(245, 240, 225, 0.7);
+            margin-bottom: 36px;
+            font-family: -apple-system, sans-serif;
+        }
+        .store-badges { display: flex; justify-content: center; gap: 16px; margin-top: 28px; }
+        .store-badges img { height: 50px; border-radius: 8px; }
+
+        footer {
+            border-top: 1px solid rgba(212, 168, 75, 0.1);
+            padding: 60px 20px;
+            text-align: center;
+            background: rgba(15, 15, 18, 0.5);
+        }
+        footer p { color: rgba(245, 240, 225, 0.5); font-size: 14px; font-family: -apple-system, sans-serif; }
+        footer a { color: var(--spotlight-gold); text-decoration: none; margin: 0 15px; transition: color 0.3s; }
+        footer a:hover { color: var(--script-cream); }
+
+        @media (max-width: 1024px) {
+            .hero-grid { grid-template-columns: 1fr; text-align: center; gap: 60px; }
+            .hero-content { text-align: center; }
+            .cta-group { justify-content: center; }
+            .pillars-grid { grid-template-columns: repeat(2, 1fr); }
+            .benefits-grid { grid-template-columns: repeat(2, 1fr); }
+            .testimonials-grid { grid-template-columns: 1fr; }
+            .screenplay-scene { transform: scale(0.85); }
+        }
+        @media (max-width: 768px) {
+            h1 { font-size: 38px; }
+            .section-title { font-size: 32px; }
+            .benefits-grid { grid-template-columns: 1fr; }
+            .pillars-grid { grid-template-columns: 1fr; }
+            .vision-strip { padding: 8px 10px; gap: 10px; }
+            .vision-strip .badge { font-size: 9px; }
+            nav ul { gap: 15px; }
+            .screenplay-scene { transform: scale(0.65); }
+            .hero-visual { height: 350px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Floating Script Pages -->
+    <div class="floating-scripts">
+        <div class="script-page"></div>
+        <div class="script-page"></div>
+        <div class="script-page"></div>
+        <div class="script-page"></div>
+        <div class="script-page"></div>
+    </div>
+
+    <!-- Film Reel -->
+    <div class="film-reel">
+        <div class="reel-outer">
+            <div class="reel-hole"></div>
+            <div class="reel-hole"></div>
+            <div class="reel-hole"></div>
+            <div class="reel-hole"></div>
+        </div>
+    </div>
+
+    <!-- Spotlights -->
+    <div class="spotlight spotlight-1"></div>
+    <div class="spotlight spotlight-2"></div>
+
+    <div class="depth-layer"></div>
+
+    <div class="vision-strip">
+        <span class="badge highlight">Built for Apple Vision Pro</span>
+        <span class="badge">Screenwriting</span>
+        <span class="badge">visionOS 2.0+</span>
+        <span class="badge">Pro Tools</span>
+        <span class="badge">Collaboration</span>
+    </div>
+
+    <nav>
+        <div class="nav-content">
+            <div class="logo">
+                <div class="logo-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="var(--film-noir)"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg></div>
+                Screenplay Workshop
+            </div>
+            <ul>
+                <li><a href="#features">Features</a></li>
+                <li><a href="#benefits">Impact</a></li>
+                <li><a href="support.html">Support</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-grid">
+            <div class="hero-content">
+                <div class="hero-badge">For Screenwriters</div>
+                <h1>Spatial <span class="highlight">Screenplay</span> Workshop</h1>
+                <p class="tagline">INT. VISION PRO - DAY</p>
+                <p class="description">Write, visualize, and block your scenes in immersive 3D. See your screenplay come to life as you write—place characters, design sets, and preview shots in spatial reality.</p>
+                <div class="cta-group">
+                    <a href="#download" class="cta-button">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>
+                        Experience in Vision Pro
+                    </a>
+                    <a href="#demo" class="cta-button cta-secondary">Watch Demo</a>
+                </div>
+                <img src="hero-image.png" alt="Spatial Screenplay Workshop" class="hero-image">
+            </div>
+            <div class="hero-visual">
+                <div class="screenplay-scene">
+                    <!-- Clapboard -->
+                    <div class="clapboard">
+                        <div class="clap-top"></div>
+                        <div class="clap-body"></div>
+                    </div>
+                    <!-- Character Markers -->
+                    <div class="character-marker">
+                        <div class="marker-head"></div>
+                        <div class="marker-body"></div>
+                        <span class="marker-label">Hero</span>
+                    </div>
+                    <div class="character-marker">
+                        <div class="marker-head"></div>
+                        <div class="marker-body"></div>
+                        <span class="marker-label">Lead</span>
+                    </div>
+                    <div class="character-marker">
+                        <div class="marker-head"></div>
+                        <div class="marker-body"></div>
+                        <span class="marker-label">Extra</span>
+                    </div>
+                    <!-- Camera -->
+                    <div class="camera-icon"><svg width="32" height="32" viewBox="0 0 24 24" fill="var(--spotlight-gold)"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></div>
+                    <!-- Scene Cards -->
+                    <div class="scene-card">ACT I</div>
+                    <div class="scene-card">ACT II</div>
+                    <!-- Main Script -->
+                    <div class="main-script">
+                        <div class="script-line"></div>
+                        <div class="script-line"></div>
+                        <div class="script-line"></div>
+                        <div class="script-line"></div>
+                        <div class="script-line"></div>
+                        <div class="script-line"></div>
+                        <div class="script-line"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="features">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Spatial Screenwriting Tools</h2>
+                <p class="section-subtitle">Professional screenplay creation reimagined for immersive spatial computing</p>
+            </div>
+            <div class="pillars-grid">
+                <div class="pillar-card">
+                    <span class="pillar-icon"><svg width="44" height="44" viewBox="0 0 24 24" fill="var(--spotlight-gold)"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></span>
+                    <h3>Immersive Script Editor</h3>
+                    <p>Write in a distraction-free spatial environment. Your script floats before you with industry-standard formatting.</p>
+                </div>
+                <div class="pillar-card">
+                    <span class="pillar-icon"><svg width="44" height="44" viewBox="0 0 24 24" fill="var(--director-red)"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/></svg></span>
+                    <h3>3D Scene Blocking</h3>
+                    <p>Visualize every scene as you write. Place characters, props, and cameras to see your vision come alive.</p>
+                </div>
+                <div class="pillar-card">
+                    <span class="pillar-icon"><svg width="44" height="44" viewBox="0 0 24 24" fill="var(--award-gold)"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></span>
+                    <h3>Character Placement</h3>
+                    <p>Position actors in 3D space. Understand blocking, sight lines, and dramatic staging before production.</p>
+                </div>
+                <div class="pillar-card">
+                    <span class="pillar-icon"><svg width="44" height="44" viewBox="0 0 24 24" fill="var(--reel-silver)"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></span>
+                    <h3>Shot Composition</h3>
+                    <p>Plan your shots spatially. Preview camera angles, movements, and compositions in real-time.</p>
+                </div>
+                <div class="pillar-card">
+                    <span class="pillar-icon"><svg width="44" height="44" viewBox="0 0 24 24" fill="var(--curtain-maroon)"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg></span>
+                    <h3>Story Structure</h3>
+                    <p>Visualize your three-act structure in 3D. See beats, turning points, and pacing at a glance.</p>
+                </div>
+                <div class="pillar-card">
+                    <span class="pillar-icon"><svg width="44" height="44" viewBox="0 0 24 24" fill="var(--spotlight-gold)"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h7v-2.5c0-.63.11-1.24.3-1.81-.87-.51-2.01-.87-3.3-1.19zm8 0c-.46 0-.91.03-1.34.09.84.67 1.34 1.52 1.34 2.41V19h7v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></span>
+                    <h3>Writers Room</h3>
+                    <p>Collaborate with co-writers in shared spatial sessions. Break story together in virtual writers rooms.</p>
+                </div>
+            </div>
+
+            <div class="format-types">
+                <div class="format-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="var(--spotlight-gold)"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg> Feature Film</div>
+                <div class="format-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="var(--director-red)"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 1.99-.9 1.99-2L23 5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg> TV Pilot</div>
+                <div class="format-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="var(--award-gold)"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg> Stage Play</div>
+                <div class="format-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="var(--reel-silver)"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/></svg> Podcast Drama</div>
+                <div class="format-badge"><svg width="16" height="16" viewBox="0 0 24 24" fill="var(--curtain-maroon)"><path d="M4 6h18V4H4c-1.1 0-2 .9-2 2v11H0v3h14v-3H4V6zm19 2h-6c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V9c0-.55-.45-1-1-1zm-1 9h-4v-7h4v7z"/></svg> Short Film</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section benefits-section" id="benefits">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Creative Impact</h2>
+                <p class="section-subtitle">Professional tools for serious screenwriters</p>
+            </div>
+            <div class="benefits-grid">
+                <div class="benefit-card">
+                    <div class="benefit-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="var(--spotlight-gold)"><path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg></div>
+                    <div class="benefit-stat">Pro</div>
+                    <div class="benefit-label">Industry Tools</div>
+                </div>
+                <div class="benefit-card">
+                    <div class="benefit-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="var(--director-red)"><path d="M12 22C6.49 22 2 17.51 2 12S6.49 2 12 2s10 4.04 10 9c0 3.31-2.69 6-6 6h-1.77c-.28 0-.5.22-.5.5 0 .12.05.23.13.33.41.47.64 1.06.64 1.67 0 1.38-1.12 2.5-2.5 2.5zm0-18c-4.41 0-8 3.59-8 8s3.59 8 8 8c.28 0 .5-.22.5-.5 0-.16-.08-.28-.14-.35-.41-.46-.63-1.05-.63-1.65 0-1.38 1.12-2.5 2.5-2.5H16c2.21 0 4-1.79 4-4 0-3.86-3.59-7-8-7z"/><circle cx="6.5" cy="11.5" r="1.5"/><circle cx="9.5" cy="7.5" r="1.5"/><circle cx="14.5" cy="7.5" r="1.5"/><circle cx="17.5" cy="11.5" r="1.5"/></svg></div>
+                    <div class="benefit-stat">3D</div>
+                    <div class="benefit-label">Storyboarding</div>
+                </div>
+                <div class="benefit-card">
+                    <div class="benefit-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="var(--award-gold)"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></div>
+                    <div class="benefit-stat">Live</div>
+                    <div class="benefit-label">Collaboration</div>
+                </div>
+                <div class="benefit-card">
+                    <div class="benefit-icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="var(--reel-silver)"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg></div>
+                    <div class="benefit-stat">Export</div>
+                    <div class="benefit-label">Final Draft</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Trusted by Creatives</h2>
+                <p class="section-subtitle">See how writers bring their visions to life</p>
+            </div>
+            <div class="testimonials-grid">
+                <div class="testimonial-card">
+                    <p class="testimonial-quote">"Seeing my scenes in 3D while I write changed everything. My blocking descriptions are so much clearer now."</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar">CD</div>
+                        <div class="author-info">
+                            <h4>Chris D.</h4>
+                            <span>Screenwriter</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <p class="testimonial-quote">"The virtual writers room is incredible. My writing partner is in London and it feels like we're in the same room."</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar">SM</div>
+                        <div class="author-info">
+                            <h4>Sarah M.</h4>
+                            <span>Showrunner</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card">
+                    <p class="testimonial-quote">"I previsualize every shot before writing the scene. Directors love the detail in my scripts now."</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar">JK</div>
+                        <div class="author-info">
+                            <h4>James K.</h4>
+                            <span>Writer-Director</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="cta-section" id="download">
+        <div class="container">
+            <h2>Write Your Next Hit</h2>
+            <p>Transform your screenwriting process on Apple Vision Pro</p>
+            <a href="#" class="cta-button">Start Writing in 3D</a>
+            <div class="store-badges">
+                <img src="https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg" alt="Download on App Store">
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2025 Spatial Screenplay Workshop. Designed for storytellers on Apple Vision Pro.</p>
+            <div style="margin-top: 16px;">
+                <a href="privacy.html">Privacy Policy</a>
+                <a href="terms.html">Terms of Service</a>
+                <a href="support.html">Support</a>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
